@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Building2, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export function Valuation() {

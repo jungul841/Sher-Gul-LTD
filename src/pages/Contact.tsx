@@ -1,5 +1,5 @@
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 
 export function Contact() {
   const [isSubmitted, setIsSubmitted] = useState(false);

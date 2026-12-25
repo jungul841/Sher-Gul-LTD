@@ -14,15 +14,19 @@ export function Layout({ children }: LayoutProps) {
 
   const navLinks = [
     { name: 'Home', path: '/' },
-    { name: 'Property Management', path: '/property-management' },
+    { name: 'Featured Properties', path: '/featured-properties' },
     { name: 'Landlords', path: '/landlords' },
-    { name: 'Tenants', path: '/tenants' },
-    { name: 'About', path: '/about' },
     { name: 'Contact', path: '/contact' },
   ];
 
   const isActive = (path: string) => {
     if (path === '/' && location.pathname !== '/') return false;
+    if (
+      path === '/featured-properties' &&
+      (location.pathname === '/properties' || location.pathname === '/available-properties')
+    ) {
+      return true;
+    }
     return location.pathname.startsWith(path);
   };
 
@@ -43,7 +47,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <div className="flex space-x-4">
             <Link to="/contact" className="hover:text-white transition-colors">Report Maintenance</Link>
-            <Link to="/contact" className="hover:text-white transition-colors">Client Portal</Link>
+            <Link to="/admin" className="hover:text-white transition-colors">Client Portal</Link>
           </div>
         </div>
       </div>
@@ -52,39 +56,45 @@ export function Layout({ children }: LayoutProps) {
       <header className="bg-white sticky top-0 z-50 border-b border-gray-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <Link to="/" className="flex items-center space-x-2 flex-shrink-0">
-               <img src="/logo.png" alt="Sher Gul Logo" className="h-14 w-auto object-contain" />
-            </Link>
+            {/* Logo + Page Links Together */}
+            <div className="flex items-center space-x-8 lg:space-x-10">
+              <Link to="/" className="flex items-center space-x-2 flex-shrink-0">
+                 <img src="/logo.png" alt="Sher Gul Logo" className="h-14 w-auto object-contain" />
+              </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex space-x-1 lg:space-x-5 xl:space-x-8 items-center">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  to={link.path}
-                  className={cn(
-                    "text-sm font-medium transition-colors hover:text-secondary relative py-2",
-                    isActive(link.path) ? "text-secondary" : "text-gray-700"
-                  )}
-                >
-                  {link.name}
-                  {isActive(link.path) && (
-                    <motion.div
-                      layoutId="active-nav"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary rounded-full"
-                    />
-                  )}
-                </Link>
-              ))}
+              {/* Desktop Nav next to Logo */}
+              <nav className="hidden md:flex space-x-6 lg:space-x-8 items-center">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.name}
+                    to={link.path}
+                    className={cn(
+                      "text-sm font-medium whitespace-nowrap transition-colors hover:text-secondary relative py-2",
+                      isActive(link.path) ? "text-secondary" : "text-gray-700"
+                    )}
+                  >
+                    {link.name}
+                    {isActive(link.path) && (
+                      <motion.div
+                        layoutId="active-nav"
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary rounded-full"
+                      />
+                    )}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            {/* Right CTA Button */}
+            <div className="hidden md:flex items-center">
               <Link
                 to="/valuation"
-                className="ml-4 bg-primary text-white hover:bg-primary-light font-semibold px-5 py-2.5 rounded-md transition-all shadow-sm flex items-center space-x-2 text-sm"
+                className="bg-primary text-white hover:bg-primary-light font-semibold px-5 py-2.5 rounded-md transition-all shadow-sm flex items-center space-x-2 text-sm whitespace-nowrap"
               >
                 <span>Free Valuation</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
-            </nav>
+            </div>
 
             {/* Mobile Menu Button */}
             <div className="md:hidden flex items-center">
@@ -162,6 +172,7 @@ export function Layout({ children }: LayoutProps) {
             <div>
               <h3 className="text-lg font-semibold mb-6 text-white tracking-wide">Services</h3>
               <ul className="space-y-4">
+                <li><Link to="/properties" className="text-slate-300 hover:text-white transition-colors text-sm">Available Properties</Link></li>
                 <li><Link to="/property-management" className="text-slate-300 hover:text-white transition-colors text-sm">Full Management</Link></li>
                 <li><Link to="/landlords" className="text-slate-300 hover:text-white transition-colors text-sm">Tenant Find</Link></li>
                 <li><Link to="/landlords" className="text-slate-300 hover:text-white transition-colors text-sm">Rent Collection</Link></li>

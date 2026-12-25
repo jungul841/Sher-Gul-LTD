@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { 
   Building2, 
@@ -10,12 +11,29 @@ import {
   PoundSterling,
   ArrowRight,
   MapPin,
-  ChevronDown
+  ChevronDown,
+  Bed,
+  Bath
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import * as Accordion from '@radix-ui/react-accordion';
+import { getStoredProperties } from '../data/initialProperties';
 
 export function Home() {
+  const location = useLocation();
+  const storedProperties = getStoredProperties();
+  const availableProperties = storedProperties.filter((p) => p.status === 'Available');
+  const featuredProperties = (availableProperties.length > 0 ? availableProperties : storedProperties).slice(0, 3);
+
+  useEffect(() => {
+    if (location.hash === '#featured-properties') {
+      const el = document.getElementById('featured-properties');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location]);
+
   return (
     <div className="flex flex-col w-full">
       {/* SECTION 1: HERO */}
@@ -156,6 +174,99 @@ export function Home() {
                 <p className="text-gray-600 leading-relaxed">{feature.desc}</p>
               </motion.div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURED AVAILABLE PROPERTIES SPOTLIGHT */}
+      <section id="featured-properties" className="py-20 bg-white border-t border-gray-100 scroll-mt-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div>
+              <span className="text-secondary font-semibold tracking-wider uppercase text-sm mb-2 block">Available To Let</span>
+              <h2 className="text-3xl md:text-4xl font-bold text-primary">Featured Properties</h2>
+              <p className="text-gray-600 mt-2 max-w-xl text-base">
+                Discover our latest high-standard residential properties across Bradford and West Yorkshire.
+              </p>
+            </div>
+            <Link
+              to="/properties"
+              className="inline-flex items-center space-x-2 text-primary hover:text-primary-light font-bold text-sm bg-primary/5 hover:bg-primary/10 border border-primary/20 px-5 py-3 rounded-lg transition-colors"
+            >
+              <span>Explore All Listings</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {featuredProperties.map((prop) => {
+              return (
+                <div
+                  key={prop.id}
+                  className="bg-background rounded-2xl overflow-hidden border border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md transition-all flex flex-col group"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                    <img
+                      src={prop.photos[0]}
+                      alt={prop.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-3 left-3 flex gap-2">
+                      <span className={cn(
+                        "text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                        prop.status === 'Available'
+                          ? "bg-emerald-600"
+                          : prop.status === 'Under Offer'
+                          ? "bg-amber-600"
+                          : "bg-slate-700"
+                      )}>
+                        {prop.status}
+                      </span>
+                      <span className="bg-white/90 text-gray-900 text-xs font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
+                        {prop.propertyType}
+                      </span>
+                    </div>
+                    <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end text-white">
+                      <div>
+                        <span className="text-2xl font-extrabold drop-shadow-sm">£{prop.rentPcm.toLocaleString()}</span>
+                        <span className="text-xs text-slate-200 ml-1 font-medium">PCM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center space-x-1 text-xs text-gray-500 mb-1 font-medium">
+                        <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                        <span className="truncate">{prop.address}</span>
+                      </div>
+                      <h3 className="font-bold text-gray-900 text-base line-clamp-1 mb-3">
+                        {prop.title}
+                      </h3>
+                      <div className="flex items-center space-x-4 text-xs text-gray-600 mb-4 pb-3 border-b border-gray-200">
+                        <span className="flex items-center space-x-1">
+                          <Bed className="w-3.5 h-3.5 text-primary" />
+                          <span>{prop.bedrooms} Beds</span>
+                        </span>
+                        <span className="flex items-center space-x-1">
+                          <Bath className="w-3.5 h-3.5 text-primary" />
+                          <span>{prop.bathrooms} Baths</span>
+                        </span>
+                        <span className="text-slate-500">{prop.furnishing}</span>
+                      </div>
+                    </div>
+
+                    <Link
+                      to="/properties"
+                      className="w-full bg-white hover:bg-gray-50 text-primary border border-gray-300 font-semibold py-2.5 rounded-lg text-xs shadow-2xs transition-colors text-center block"
+                    >
+                      View Details & Book Viewing
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

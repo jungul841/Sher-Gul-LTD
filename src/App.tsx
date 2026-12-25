@@ -8,6 +8,8 @@ import { Layout } from './components/Layout';
 import { Home } from './pages/Home';
 import { Valuation } from './pages/Valuation';
 import { Contact } from './pages/Contact';
+import { Properties } from './pages/Properties';
+import { Admin } from './pages/Admin';
 import { ContentPage } from './components/ContentPage';
 
 export default function App() {
@@ -16,6 +18,10 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/properties" element={<Properties />} />
+          <Route path="/available-properties" element={<Properties defaultTab="Available" />} />
+          <Route path="/featured-properties" element={<Properties defaultTab="Available" title="Featured Properties" />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/valuation" element={<Valuation />} />
           <Route path="/contact" element={<Contact />} />
           
