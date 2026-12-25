@@ -38,19 +38,31 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
   }, [property?.id]);
 
   useEffect(() => {
-    if (!isLightboxOpen) return;
+    if (!property) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsLightboxOpen(false);
-      } else if (e.key === 'ArrowLeft' && photos.length > 1) {
-        handlePrevPhoto();
-      } else if (e.key === 'ArrowRight' && photos.length > 1) {
-        handleNextPhoto();
+        if (isLightboxOpen) {
+          setIsLightboxOpen(false);
+        } else {
+          onClose();
+        }
+      } else if (isLightboxOpen && photos.length > 1) {
+        if (e.key === 'ArrowLeft') {
+          handlePrevPhoto();
+        } else if (e.key === 'ArrowRight') {
+          handleNextPhoto();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, photos.length, handlePrevPhoto, handleNextPhoto]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [property, isLightboxOpen, photos.length, handlePrevPhoto, handleNextPhoto, onClose]);
 
   if (!property) return null;
 
@@ -60,143 +72,179 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
-      <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-gray-100 overflow-hidden my-8">
-        {/* Modal Header */}
-        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-900 group">
-          {currentPhoto && (
-            <button
-              type="button"
-              onClick={() => setIsLightboxOpen(true)}
-              className="w-full h-full block cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
-              aria-label="Open larger photo view"
-            >
-              <img
-                src={currentPhoto}
-                alt={property.title}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </button>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20 pointer-events-none" />
-
-          {/* Multi-photo navigation */}
-          {photos.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePrevPhoto();
-                }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
-                aria-label="Previous photo"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleNextPhoto();
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
-                aria-label="Next photo"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </>
-          )}
-
-          {/* Expand / Counter controls */}
-          <div className="absolute top-4 right-16 flex items-center gap-2 z-10">
-            {currentPhoto && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsLightboxOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 bg-black/55 hover:bg-black/80 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full backdrop-blur-xs transition-colors"
-                aria-label="View full-size photo"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">View Larger</span>
-              </button>
-            )}
-            {photos.length > 1 && (
-              <span className="bg-black/55 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full backdrop-blur-xs">
-                {activePhotoIndex + 1} / {photos.length}
-              </span>
-            )}
-          </div>
-          
-          {/* Close button */}
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 bg-black/50 hover:bg-black/80 text-white p-2.5 rounded-full transition-colors backdrop-blur-xs"
-            aria-label="Close details"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          {/* Badges on image */}
-          <div className="absolute top-4 left-4 flex gap-2">
+    <div
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 cursor-pointer"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={property.title}
+    >
+      <div
+        className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden cursor-default relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Slim Sticky Header Bar */}
+        <div className="flex items-center justify-between gap-4 px-5 py-3 bg-white border-b border-gray-200 flex-shrink-0">
+          <div className="min-w-0 flex items-center gap-3">
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase ${
+              className={`hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase flex-shrink-0 ${
                 property.status === 'Available'
-                  ? 'bg-green-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white'
                   : property.status === 'Under Offer'
-                  ? 'bg-amber-600 text-white shadow-xs'
+                  ? 'bg-amber-600 text-white'
                   : 'bg-slate-700 text-slate-100'
               }`}
             >
               {property.status}
             </span>
-            <span className="bg-white/90 text-gray-900 px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-xs">
-              {property.propertyType}
-            </span>
+            <h2 className="text-sm sm:text-base font-bold text-gray-900 truncate">
+              {property.title}
+            </h2>
           </div>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <span className="hidden sm:inline text-sm font-extrabold text-primary whitespace-nowrap">
+              £{property.rentPcm.toLocaleString()} <span className="text-xs font-medium text-gray-500">PCM</span>
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }}
+              className="bg-gray-100 hover:bg-gray-200 text-gray-800 p-2 rounded-full transition-colors cursor-pointer"
+              aria-label="Close listing and return to properties"
+              title="Close listing"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
 
-          {/* Bottom Title Bar on Image */}
-          <div className="absolute bottom-4 left-4 right-4 text-white">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold">{property.title}</h2>
-                <div className="flex items-center space-x-1.5 text-slate-200 text-sm mt-1">
-                  <MapPin className="w-4 h-4 text-white/80" />
+        {/* Single Scrollable Content Area (Photo + Thumbnails + Full Details) */}
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {/* Modal Photo Banner */}
+          <div className="relative h-60 sm:h-80 w-full overflow-hidden bg-slate-900 group">
+            {currentPhoto && (
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="w-full h-full block cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+                aria-label="Open larger photo view"
+              >
+                <img
+                  src={currentPhoto}
+                  alt={property.title}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+              </button>
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/15 pointer-events-none" />
+
+            {/* Multi-photo navigation */}
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrevPhoto();
+                  }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
+                  aria-label="Previous photo"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNextPhoto();
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
+                  aria-label="Next photo"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+
+            {/* Expand / Counter controls */}
+            <div className="absolute top-3.5 right-3.5 flex items-center gap-2 z-10">
+              {currentPhoto && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsLightboxOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 bg-black/60 hover:bg-black/85 text-white text-xs font-semibold px-3 py-1.5 rounded-full backdrop-blur-xs transition-colors cursor-pointer"
+                  aria-label="View full-size photo"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>View Larger</span>
+                </button>
+              )}
+              {photos.length > 1 && (
+                <span className="bg-black/60 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full backdrop-blur-xs">
+                  {activePhotoIndex + 1} / {photos.length}
+                </span>
+              )}
+            </div>
+
+            {/* Badges on image */}
+            <div className="absolute top-3.5 left-3.5 flex gap-2">
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase ${
+                  property.status === 'Available'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : property.status === 'Under Offer'
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'bg-slate-700 text-slate-100'
+                }`}
+              >
+                {property.status}
+              </span>
+              <span className="bg-white/90 text-gray-900 px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-xs">
+                {property.propertyType}
+              </span>
+            </div>
+
+            {/* Bottom Address & Rent Bar on Image */}
+            <div className="absolute bottom-4 left-4 right-4 text-white pointer-events-none">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="flex items-center space-x-1.5 text-slate-100 text-sm drop-shadow-xs">
+                  <MapPin className="w-4 h-4 text-white/90 flex-shrink-0" />
                   <span>{property.address}, {property.postcode}</span>
                 </div>
-              </div>
-              <div className="text-left sm:text-right">
-                <div className="text-2xl sm:text-3xl font-extrabold text-white">
-                  £{property.rentPcm.toLocaleString()} <span className="text-sm font-normal text-slate-200">PCM</span>
+                <div className="text-left sm:text-right sm:hidden">
+                  <div className="text-2xl font-extrabold text-white drop-shadow-xs">
+                    £{property.rentPcm.toLocaleString()} <span className="text-sm font-normal text-slate-200">PCM</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Thumbnail Strip */}
-        {photos.length > 1 && (
-          <div className="flex gap-2 px-6 pt-4 overflow-x-auto bg-white">
-            {photos.map((src, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActivePhotoIndex(idx)}
-                className={`w-20 h-14 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
-                  idx === activePhotoIndex ? 'border-primary ring-1 ring-primary/30' : 'border-transparent opacity-65 hover:opacity-100'
-                }`}
-              >
-                <img src={src} alt={`Photo ${idx + 1}`} className="w-full h-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
+          {/* Thumbnail Strip */}
+          {photos.length > 1 && (
+            <div className="flex gap-2 px-6 pt-4 overflow-x-auto bg-white">
+              {photos.map((src, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActivePhotoIndex(idx)}
+                  className={`w-20 h-14 flex-shrink-0 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                    idx === activePhotoIndex ? 'border-primary ring-1 ring-primary/30' : 'border-transparent opacity-65 hover:opacity-100'
+                  }`}
+                >
+                  <img src={src} alt={`Photo ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
 
-        {/* Modal Body */}
-        <div className="p-6 sm:p-8 max-h-[60vh] overflow-y-auto">
+          {/* Modal Body */}
+          <div className="p-6 sm:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left 2 Cols: Details */}
             <div className="lg:col-span-2 space-y-6">
@@ -370,14 +418,18 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
               )}
             </div>
           </div>
+          </div>
         </div>
       </div>
 
       {/* Full-Screen Photo Lightbox */}
       {isLightboxOpen && currentPhoto && (
         <div
-          className="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-between p-4 sm:p-6"
-          onClick={() => setIsLightboxOpen(false)}
+          className="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-between p-4 sm:p-6 cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsLightboxOpen(false);
+          }}
           role="dialog"
           aria-modal="true"
           aria-label={`Photo gallery for ${property.title}`}
