@@ -250,6 +250,7 @@ export function Properties({ defaultTab = 'Available', title = 'Available Proper
                 <option value="Semi-Detached">Semi-Detached</option>
                 <option value="Detached">Detached</option>
                 <option value="Terraced">Terraced</option>
+                <option value="Studio">Studio</option>
               </select>
 
               {/* Sort By */}
