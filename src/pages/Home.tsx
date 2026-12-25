@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { 
@@ -17,13 +17,30 @@ import {
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import * as Accordion from '@radix-ui/react-accordion';
-import { getStoredProperties } from '../data/initialProperties';
+import { getStoredProperties, PROPERTIES_UPDATED_EVENT, STORAGE_KEY } from '../data/initialProperties';
 
 export function Home() {
   const location = useLocation();
-  const storedProperties = getStoredProperties();
-  const availableProperties = storedProperties.filter((p) => p.status === 'Available');
-  const featuredProperties = (availableProperties.length > 0 ? availableProperties : storedProperties).slice(0, 3);
+  const [storedProperties, setStoredProperties] = useState(() => getStoredProperties());
+
+  useEffect(() => {
+    const sync = () => setStoredProperties(getStoredProperties());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === STORAGE_KEY) sync();
+    };
+    window.addEventListener(PROPERTIES_UPDATED_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PROPERTIES_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const sortedProperties = [...storedProperties].sort(
+    (a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime()
+  );
+  const availableProperties = sortedProperties.filter((p) => p.status === 'Available');
+  const featuredProperties = (availableProperties.length > 0 ? availableProperties : sortedProperties).slice(0, 3);
 
   useEffect(() => {
     if (location.hash === '#featured-properties') {
@@ -198,76 +215,86 @@ export function Home() {
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {featuredProperties.map((prop) => {
-              return (
-                <div
-                  key={prop.id}
-                  className="bg-background rounded-2xl overflow-hidden border border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md transition-all flex flex-col group"
-                >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
-                    <img
-                      src={prop.photos[0]}
-                      alt={prop.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      <span className={cn(
-                        "text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
-                        prop.status === 'Available'
-                          ? "bg-emerald-600"
-                          : prop.status === 'Under Offer'
-                          ? "bg-amber-600"
-                          : "bg-slate-700"
-                      )}>
-                        {prop.status}
-                      </span>
-                      <span className="bg-white/90 text-gray-900 text-xs font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
-                        {prop.propertyType}
-                      </span>
+          {featuredProperties.length === 0 ? (
+            <div className="bg-background rounded-2xl border border-gray-200 p-12 text-center max-w-2xl mx-auto">
+              <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-gray-900 mb-1">No Featured Properties</h3>
+              <p className="text-sm text-gray-500">
+                There are currently no featured properties that can be shown.
+              </p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-8">
+              {featuredProperties.map((prop) => {
+                return (
+                  <div
+                    key={prop.id}
+                    className="bg-background rounded-2xl overflow-hidden border border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md transition-all flex flex-col group"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                      <img
+                        src={prop.photos[0]}
+                        alt={prop.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                      />
+                      <div className="absolute top-3 left-3 flex gap-2">
+                        <span className={cn(
+                          "text-white text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider",
+                          prop.status === 'Available'
+                            ? "bg-emerald-600"
+                            : prop.status === 'Under Offer'
+                            ? "bg-amber-600"
+                            : "bg-slate-700"
+                        )}>
+                          {prop.status}
+                        </span>
+                        <span className="bg-white/90 text-gray-900 text-xs font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
+                          {prop.propertyType}
+                        </span>
+                      </div>
+                      <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end text-white">
+                        <div>
+                          <span className="text-2xl font-extrabold drop-shadow-sm">£{prop.rentPcm.toLocaleString()}</span>
+                          <span className="text-xs text-slate-200 ml-1 font-medium">PCM</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="absolute bottom-3 left-3 right-3 flex justify-between items-end text-white">
+
+                    <div className="p-5 flex-1 flex flex-col justify-between">
                       <div>
-                        <span className="text-2xl font-extrabold drop-shadow-sm">£{prop.rentPcm.toLocaleString()}</span>
-                        <span className="text-xs text-slate-200 ml-1 font-medium">PCM</span>
+                        <div className="flex items-center space-x-1 text-xs text-gray-500 mb-1 font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                          <span className="truncate">{prop.address}</span>
+                        </div>
+                        <h3 className="font-bold text-gray-900 text-base line-clamp-1 mb-3">
+                          {prop.title}
+                        </h3>
+                        <div className="flex items-center space-x-4 text-xs text-gray-600 mb-4 pb-3 border-b border-gray-200">
+                          <span className="flex items-center space-x-1">
+                            <Bed className="w-3.5 h-3.5 text-primary" />
+                            <span>{prop.bedrooms} Beds</span>
+                          </span>
+                          <span className="flex items-center space-x-1">
+                            <Bath className="w-3.5 h-3.5 text-primary" />
+                            <span>{prop.bathrooms} Baths</span>
+                          </span>
+                          <span className="text-slate-500">{prop.furnishing}</span>
+                        </div>
                       </div>
+
+                      <Link
+                        to="/properties"
+                        className="w-full bg-white hover:bg-gray-50 text-primary border border-gray-300 font-semibold py-2.5 rounded-lg text-xs shadow-2xs transition-colors text-center block"
+                      >
+                        View Details & Book Viewing
+                      </Link>
                     </div>
                   </div>
-
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center space-x-1 text-xs text-gray-500 mb-1 font-medium">
-                        <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
-                        <span className="truncate">{prop.address}</span>
-                      </div>
-                      <h3 className="font-bold text-gray-900 text-base line-clamp-1 mb-3">
-                        {prop.title}
-                      </h3>
-                      <div className="flex items-center space-x-4 text-xs text-gray-600 mb-4 pb-3 border-b border-gray-200">
-                        <span className="flex items-center space-x-1">
-                          <Bed className="w-3.5 h-3.5 text-primary" />
-                          <span>{prop.bedrooms} Beds</span>
-                        </span>
-                        <span className="flex items-center space-x-1">
-                          <Bath className="w-3.5 h-3.5 text-primary" />
-                          <span>{prop.bathrooms} Baths</span>
-                        </span>
-                        <span className="text-slate-500">{prop.furnishing}</span>
-                      </div>
-                    </div>
-
-                    <Link
-                      to="/properties"
-                      className="w-full bg-white hover:bg-gray-50 text-primary border border-gray-300 font-semibold py-2.5 rounded-lg text-xs shadow-2xs transition-colors text-center block"
-                    >
-                      View Details & Book Viewing
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 

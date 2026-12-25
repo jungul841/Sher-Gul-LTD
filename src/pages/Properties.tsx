@@ -17,7 +17,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { Property, PropertyFilter } from '../types';
-import { getStoredProperties } from '../data/initialProperties';
+import { getStoredProperties, PROPERTIES_UPDATED_EVENT, STORAGE_KEY } from '../data/initialProperties';
 import { PropertyDetailModal } from '../components/PropertyDetailModal';
 
 interface PropertiesProps {
@@ -54,10 +54,19 @@ export function Properties({ defaultTab = 'Available', title = 'Available Proper
     setFilters((prev) => ({ ...prev, status: resolvedTab }));
   }, [resolvedTab]);
 
-  // Load properties on mount
+  // Load properties on mount and keep in sync across tabs
   useEffect(() => {
-    const loaded = getStoredProperties();
-    setProperties(loaded);
+    const sync = () => setProperties(getStoredProperties());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === STORAGE_KEY) sync();
+    };
+    sync();
+    window.addEventListener(PROPERTIES_UPDATED_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PROPERTIES_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   // Filtered and sorted properties
@@ -335,28 +344,39 @@ export function Properties({ defaultTab = 'Available', title = 'Available Proper
             <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-gray-400 mb-4">
               <Building2 className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-1">No Properties Found</h3>
-            <p className="text-sm text-gray-500 mb-6">
-              No available properties matched your current filter criteria. Try broadening your search or reset filters.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <button
-                onClick={() =>
-                  setFilters({
-                    search: '',
-                    minBeds: 'all',
-                    maxRent: 'all',
-                    propertyType: 'all',
-                    furnishing: 'all',
-                    status: 'all',
-                    sortBy: 'newest'
-                  })
-                }
-                className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-light transition-colors"
-              >
-                Clear All Filters
-              </button>
-            </div>
+            {properties.length === 0 ? (
+              <>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">No Featured Properties</h3>
+                <p className="text-sm text-gray-500">
+                  There are currently no featured properties that can be shown.
+                </p>
+              </>
+            ) : (
+              <>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">No Properties Found</h3>
+                <p className="text-sm text-gray-500 mb-6">
+                  No available properties matched your current filter criteria. Try broadening your search or reset filters.
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    onClick={() =>
+                      setFilters({
+                        search: '',
+                        minBeds: 'all',
+                        maxRent: 'all',
+                        propertyType: 'all',
+                        furnishing: 'all',
+                        status: 'all',
+                        sortBy: 'newest'
+                      })
+                    }
+                    className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-light transition-colors"
+                  >
+                    Clear All Filters
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
 

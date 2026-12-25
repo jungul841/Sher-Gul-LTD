@@ -11,13 +11,18 @@ import {
   CheckCircle2, 
   AlertCircle, 
   Building2, 
-  RotateCcw, 
   ExternalLink,
   ShieldCheck,
-  Eye
+  Eye,
+  Download,
+  Upload
 } from 'lucide-react';
 import { Property } from '../types';
-import { getStoredProperties, saveStoredProperties, INITIAL_PROPERTIES } from '../data/initialProperties';
+import {
+  getStoredProperties,
+  saveStoredProperties,
+  normalizeProperty
+} from '../data/initialProperties';
 import { PropertyModal } from '../components/PropertyModal';
 
 const OWNER_PASSCODE = 'shergul';
@@ -120,12 +125,50 @@ export function Admin() {
     });
   };
 
-  const handleResetDefaults = () => {
-    if (window.confirm('Reset all listings back to default sample portfolio?')) {
-      saveStoredProperties(INITIAL_PROPERTIES);
-      setProperties(INITIAL_PROPERTIES);
-      showToast('Sample listings restored.');
+  const handleDeleteAllProperties = () => {
+    if (window.confirm('Delete all properties so you can start fresh?')) {
+      saveStoredProperties([]);
+      setProperties([]);
+      showToast('All properties deleted.');
     }
+  };
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(properties, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `shergul-properties-${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup file downloaded.');
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed)) {
+          showToast('Invalid backup file.');
+          return;
+        }
+        const normalized = parsed.map(normalizeProperty);
+        const saved = saveStoredProperties(normalized);
+        if (!saved) {
+          showToast('Storage limit reached — could not import all photos.');
+          return;
+        }
+        setProperties(normalized);
+        showToast(`Imported ${normalized.length} ${normalized.length === 1 ? 'property' : 'properties'}.`);
+      } catch {
+        showToast('Could not read backup file.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   const filteredProperties = useMemo(() => {
@@ -496,15 +539,36 @@ export function Admin() {
           )}
         </div>
 
-        {/* Restore defaults footer helper */}
-        <div className="mt-8 text-center">
-          <button
-            onClick={handleResetDefaults}
-            className="inline-flex items-center space-x-1.5 text-xs text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Restore sample listings if needed</span>
-          </button>
+        {/* Local storage backup & sample helpers */}
+        <div className="mt-8 flex flex-col items-center gap-3 text-center">
+          <p className="text-[11px] text-gray-500 max-w-xl">
+            Listings are saved in this browser only. To move listings from the preview link to the published site (or another device), export a backup file here and import it there.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="inline-flex items-center space-x-1.5 text-xs text-primary hover:text-primary-light font-semibold transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Listings Backup</span>
+            </button>
+            <label className="inline-flex items-center space-x-1.5 text-xs text-primary hover:text-primary-light font-semibold transition-colors cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import Listings Backup</span>
+              <input type="file" accept="application/json" onChange={handleImportBackup} className="hidden" />
+            </label>
+            {properties.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDeleteAllProperties}
+                className="inline-flex items-center space-x-1.5 text-xs text-red-600 hover:text-red-700 font-semibold transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete All Properties</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
