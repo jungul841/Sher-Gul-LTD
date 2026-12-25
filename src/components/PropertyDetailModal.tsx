@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, MapPin, Bed, Bath, Home, Calendar, ShieldCheck, CheckCircle2, Phone, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, MapPin, Bed, Bath, Home, Calendar, ShieldCheck, CheckCircle2, Phone, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 import { Property } from '../types';
 
 interface PropertyDetailModalProps {
@@ -18,24 +18,41 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
   });
   const [submitted, setSubmitted] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  const photos = property?.photos && property.photos.length > 0 ? property.photos : [];
+  const currentPhoto = photos[activePhotoIndex] || photos[0] || '';
+
+  const handlePrevPhoto = useCallback(() => {
+    setActivePhotoIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
+  }, [photos.length]);
+
+  const handleNextPhoto = useCallback(() => {
+    setActivePhotoIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
+  }, [photos.length]);
 
   useEffect(() => {
     setActivePhotoIndex(0);
     setSubmitted(false);
+    setIsLightboxOpen(false);
   }, [property?.id]);
 
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsLightboxOpen(false);
+      } else if (e.key === 'ArrowLeft' && photos.length > 1) {
+        handlePrevPhoto();
+      } else if (e.key === 'ArrowRight' && photos.length > 1) {
+        handleNextPhoto();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isLightboxOpen, photos.length, handlePrevPhoto, handleNextPhoto]);
+
   if (!property) return null;
-
-  const photos = property.photos && property.photos.length > 0 ? property.photos : [];
-  const currentPhoto = photos[activePhotoIndex] || photos[0] || '';
-
-  const handlePrevPhoto = () => {
-    setActivePhotoIndex((prev) => (prev === 0 ? photos.length - 1 : prev - 1));
-  };
-
-  const handleNextPhoto = () => {
-    setActivePhotoIndex((prev) => (prev === photos.length - 1 ? 0 : prev + 1));
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,40 +63,73 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
       <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-gray-100 overflow-hidden my-8">
         {/* Modal Header */}
-        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-900">
+        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-900 group">
           {currentPhoto && (
-            <img
-              src={currentPhoto}
-              alt={property.title}
-              className="w-full h-full object-cover"
-            />
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(true)}
+              className="w-full h-full block cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+              aria-label="Open larger photo view"
+            >
+              <img
+                src={currentPhoto}
+                alt={property.title}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            </button>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20 pointer-events-none" />
 
           {/* Multi-photo navigation */}
           {photos.length > 1 && (
             <>
               <button
                 type="button"
-                onClick={handlePrevPhoto}
-                className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePrevPhoto();
+                }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
                 aria-label="Previous photo"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                onClick={handleNextPhoto}
-                className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNextPhoto();
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors backdrop-blur-xs z-10"
                 aria-label="Next photo"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
-              <span className="absolute top-4 right-16 bg-black/55 text-white text-xs font-semibold px-2.5 py-1 rounded-full backdrop-blur-xs">
-                {activePhotoIndex + 1} / {photos.length}
-              </span>
             </>
           )}
+
+          {/* Expand / Counter controls */}
+          <div className="absolute top-4 right-16 flex items-center gap-2 z-10">
+            {currentPhoto && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsLightboxOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 bg-black/55 hover:bg-black/80 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full backdrop-blur-xs transition-colors"
+                aria-label="View full-size photo"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">View Larger</span>
+              </button>
+            )}
+            {photos.length > 1 && (
+              <span className="bg-black/55 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full backdrop-blur-xs">
+                {activePhotoIndex + 1} / {photos.length}
+              </span>
+            )}
+          </div>
           
           {/* Close button */}
           <button
@@ -322,6 +372,98 @@ export function PropertyDetailModal({ property, onClose }: PropertyDetailModalPr
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Photo Lightbox */}
+      {isLightboxOpen && currentPhoto && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/95 flex flex-col items-center justify-between p-4 sm:p-6"
+          onClick={() => setIsLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Photo gallery for ${property.title}`}
+        >
+          {/* Top bar */}
+          <div
+            className="w-full max-w-6xl flex items-center justify-between gap-4 text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="min-w-0">
+              <p className="text-sm sm:text-base font-semibold truncate">{property.title}</p>
+              {photos.length > 1 && (
+                <p className="text-xs text-white/70">
+                  Photo {activePhotoIndex + 1} of {photos.length}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(false)}
+              className="bg-white/15 hover:bg-white/25 text-white p-2.5 rounded-full transition-colors flex-shrink-0"
+              aria-label="Close photo viewer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Main full-size image area */}
+          <div
+            className="relative flex-1 w-full max-w-6xl flex items-center justify-center my-4 min-h-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={handlePrevPhoto}
+                className="absolute left-0 sm:left-2 z-10 bg-black/60 hover:bg-black/85 text-white p-3 rounded-full transition-colors border border-white/15"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+            )}
+
+            <img
+              src={currentPhoto}
+              alt={`${property.title} — photo ${activePhotoIndex + 1}`}
+              className="max-h-[75vh] max-w-full w-auto h-auto object-contain rounded-lg shadow-2xl select-none"
+            />
+
+            {photos.length > 1 && (
+              <button
+                type="button"
+                onClick={handleNextPhoto}
+                className="absolute right-0 sm:right-2 z-10 bg-black/60 hover:bg-black/85 text-white p-3 rounded-full transition-colors border border-white/15"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            )}
+          </div>
+
+          {/* Thumbnail strip */}
+          {photos.length > 1 && (
+            <div
+              className="w-full max-w-4xl flex gap-2 overflow-x-auto justify-start sm:justify-center pb-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {photos.map((src, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActivePhotoIndex(idx)}
+                  className={`w-16 h-12 sm:w-20 sm:h-14 flex-shrink-0 rounded-md overflow-hidden border-2 transition-all ${
+                    idx === activePhotoIndex
+                      ? 'border-white opacity-100 scale-105'
+                      : 'border-transparent opacity-50 hover:opacity-90'
+                  }`}
+                  aria-label={`View photo ${idx + 1}`}
+                >
+                  <img src={src} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
